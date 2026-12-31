@@ -15,10 +15,20 @@ jobs:
           z=$(ls *.zip 2>/dev/null | head -1)
           if [ -n "$z" ]; then unzip -oq "$z" -d $T/src; root=$T/src; fi
           b=$(find $root -name build.txt | head -1)
-          mkdir -p $T/MeacBlades $T/out
+          mkdir -p $T/MeacBlades $T/out $T/libs
           cp -r "$(dirname "$b")/." $T/MeacBlades/
           curl -sSfL -o $T/tml.zip https://github.com/tModLoader/tModLoader/releases/download/v2026.10.2.3/tModLoader.zip
           unzip -oq $T/tml.zip -d $T/tml
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libsdl2-2.0-0 > /dev/null
+          for f in $(find $T/tml/Libraries -path '*inux*' -name '*.so*'); do
+            n=$(basename $f)
+            cp -n $f $T/libs/$n || true
+            cp -n $f $T/libs/${n%%.so*}.so || true
+          done
+          echo "Найденные библиотеки:"; ls $T/libs
+          export LD_LIBRARY_PATH=$T/libs
+          export SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy
           cd $T/tml
           dotnet tModLoader.dll -server -build $T/MeacBlades -tmlsavedirectory $T/save
           cp "$(find $T/save -name MeacBlades.tmod | head -1)" $T/out/
