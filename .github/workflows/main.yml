@@ -8,21 +8,21 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - name: Распаковать мод и tModLoader
-        run: |
-          unzip -q MeacBlades_source2.zip -d src
-          curl -fL -o tml.zip https://github.com/tModLoader/tModLoader/releases/latest/download/tModLoader.zip
-          unzip -q tml.zip -d tml
       - name: Собрать
         run: |
-          cd tml
-          dotnet tModLoader.dll -server -build "$GITHUB_WORKSPACE/src/MeacBlades" -tmlsavedirectory "$GITHUB_WORKSPACE/save"
-      - name: Найти готовый мод
-        run: |
-          mkdir out
-          find "$GITHUB_WORKSPACE" "$HOME" -name MeacBlades.tmod -exec cp {} out/ \;
-          test -f out/MeacBlades.tmod
+          T=$RUNNER_TEMP
+          root=.
+          z=$(ls *.zip 2>/dev/null | head -1)
+          if [ -n "$z" ]; then unzip -oq "$z" -d $T/src; root=$T/src; fi
+          b=$(find $root -name build.txt | head -1)
+          mkdir -p $T/MeacBlades $T/out
+          cp -r "$(dirname "$b")/." $T/MeacBlades/
+          curl -sSfL -o $T/tml.zip https://github.com/tModLoader/tModLoader/releases/download/v2026.10.2.3/tModLoader.zip
+          unzip -oq $T/tml.zip -d $T/tml
+          cd $T/tml
+          dotnet tModLoader.dll -server -build $T/MeacBlades -tmlsavedirectory $T/save
+          cp "$(find $T/save -name MeacBlades.tmod | head -1)" $T/out/
       - uses: actions/upload-artifact@v4
         with:
           name: MeacBlades
-          path: out/MeacBlades.tmod
+          path: ${{ runner.temp }}/out/MeacBlades.tmod
